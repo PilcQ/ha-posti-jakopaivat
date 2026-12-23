@@ -70,7 +70,7 @@ Lisää integraatio uudelleen, jos haluat seurata useaa postinumeroa. Postinumer
 
 <img src="docs/images/card-parcels.png" alt="Kortti, jonka yläosassa on kolme seurattavaa pakettia" width="400">
 
-Pakettien seuranta on oletuksena pois päältä.
+Pakettien seuranta on oletuksena pois päältä. Se on vielä kokeellinen: Posti ei dokumentoi pakettien tiloja, joten jokin tila voi näkyä kortissa vain Postin omana tekstinä. [Kerro](https://github.com/PilcQ/ha-posti-jakopaivat/issues), jos tila näyttää väärältä.
 
 1. Avaa **Asetukset → Laitteet ja palvelut → Postin jakopäivät** ja valitse **Asetukset** (⚙️).
 2. Laita päälle **Seuraa paketteja**.
