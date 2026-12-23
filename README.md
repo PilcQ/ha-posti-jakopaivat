@@ -127,10 +127,11 @@ view: calendar
 | `entity` | löydetään itse | Seuraavan jakopäivän sensori. Valitse se, jos käytössä on useita postinumeroita. |
 | `title` | Postin jakopäivät | Otsikko. Tyhjä `""` piilottaa sen. |
 | `max_days` | kaikki | Montako päivää listassa näytetään enintään |
+| `date_format` | `profile` | Päivämäärän muoto: `profile` = Home Assistant -profiilin mukaan, `D.M.YYYY` = 4.1.2027, `DD.MM.YYYY` = 04.01.2027, `DD/MM/YYYY` = 04/01/2027 tai `YYYY-MM-DD` = 2027-01-04 |
 | `parcels` | `true` | Näyttää paketit, jos pakettien seuranta on päällä integraation asetuksissa |
 | `show_delivered` | `true` | Näyttää myös toimitetut paketit |
 
-Kaikki asetukset löytyvät myös kortin muokkausnäkymästä. Kortti on suomeksi, ruotsiksi tai englanniksi. Päivämäärän muoto ja viikon ensimmäinen päivä tulevat Home Assistant -profiilistasi.
+Kaikki asetukset löytyvät myös kortin muokkausnäkymästä. Kortti on suomeksi, ruotsiksi tai englanniksi. Päivämäärän muoto ja viikon ensimmäinen päivä tulevat Home Assistant -profiilistasi. Jos käytät Home Assistantia englanniksi mutta haluat päivät muodossa 23.12.2026, valitse kortin asetuksista **Päivämäärän muoto** (Date format).
 
 ## Lista Markdown-kortilla
 

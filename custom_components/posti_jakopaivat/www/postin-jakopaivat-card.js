@@ -2,6 +2,8 @@
 const DOMAIN = "posti_jakopaivat";
 const CARD = "postin-jakopaivat-card";
 const VIEWS = ["calendar", "list", "both"];
+// Without the option the format comes from the user's Home Assistant profile.
+const DATE_FORMATS = ["D.M.YYYY", "DD.MM.YYYY", "DD/MM/YYYY", "YYYY-MM-DD"];
 const DAY_MS = 86400000;
 
 // In display order: what needs action comes first.
@@ -20,35 +22,38 @@ const TEXTS = {
   fi: {
     title: "Postin jakopäivät", next: "Seuraava jakopäivä", today: "Tänään", tomorrow: "Huomenna", inDays: (n) => `${n} päivän päästä`,
     unknown: "Jakopäiviä ei ole tiedossa", unavailable: "Tietoja ei saatavilla", missing: "Lisää ensin Postin jakopäivät -integraatio tai valitse sensori.", delivery: "posti jaetaan", noDelivery: "ei jakoa",
-    form: { entity: "Jakopäiväsensori", title: "Otsikko", view: "Näkymä", max_days: "Listan päivien enimmäismäärä", parcels: "Näytä paketit", show_delivered: "Näytä toimitetut paketit" },
+    form: { entity: "Jakopäiväsensori", title: "Otsikko", view: "Näkymä", max_days: "Listan päivien enimmäismäärä", date_format: "Päivämäärän muoto", parcels: "Näytä paketit", show_delivered: "Näytä toimitetut paketit" },
     helper: { entity: "Tyhjänä kortti löytää sensorin itse. Valitse sensori, jos käytössä on useita postinumeroita.", parcels: "Ota pakettien seuranta ensin käyttöön integraation asetuksista." },
     add: "Lisää paketti", code: "Seurantakoodi", contents: "Mitä paketissa on (valinnainen)", save: "Seuraa", cancel: "Peruuta", remove: "Lopeta seuranta", confirmRemove: "Lopeta?",
     addFailed: "Lisääminen ei onnistunut. Tarkista seurantakoodi.", removeFailed: "Poistaminen ei onnistunut.", open: "Avaa Postin seurannassa",
     pickupBy: "Noudettava viimeistään", tooMany: "Seurattavia paketteja on jo enimmäismäärä.", stale: "Tietoja ei saatu päivitettyä",
     statuses: { ready_for_pickup: "Noudettavissa", out_for_delivery: "Jakelussa", in_transit: "Kuljetuksessa", registered: "Lähettäjä ilmoittanut", unknown: "Ei vielä seurantatietoja", returned: "Palautettu lähettäjälle", delivered: "Toimitettu" },
     views: { calendar: "Kalenteri", list: "Lista", both: "Kalenteri ja lista" },
+    profileFormat: "Home Assistant -profiilin mukaan",
   },
   sv: {
     title: "Postens utdelningsdagar", next: "Nästa utdelningsdag", today: "I dag", tomorrow: "I morgon", inDays: (n) => `Om ${n} dagar`,
     unknown: "Inga kända utdelningsdagar", unavailable: "Data är inte tillgängliga", missing: "Lägg först till integrationen Postin jakopäivät eller välj en sensor.", delivery: "post delas ut", noDelivery: "ingen utdelning",
-    form: { entity: "Sensor för utdelningsdagar", title: "Rubrik", view: "Vy", max_days: "Högsta antal dagar i listan", parcels: "Visa paket", show_delivered: "Visa levererade paket" },
+    form: { entity: "Sensor för utdelningsdagar", title: "Rubrik", view: "Vy", max_days: "Högsta antal dagar i listan", date_format: "Datumformat", parcels: "Visa paket", show_delivered: "Visa levererade paket" },
     helper: { entity: "Lämna tomt för att hitta sensorn automatiskt. Välj en sensor om du har flera postnummer.", parcels: "Aktivera först paketspårning i integrationens inställningar." },
     add: "Lägg till paket", code: "Spårningskod", contents: "Vad paketet innehåller (valfritt)", save: "Följ", cancel: "Avbryt", remove: "Sluta följa", confirmRemove: "Sluta?",
     addFailed: "Det gick inte att lägga till. Kontrollera spårningskoden.", removeFailed: "Det gick inte att ta bort.", open: "Öppna i Postis spårning",
     pickupBy: "Hämtas senast", tooMany: "Du följer redan det högsta antalet paket.", stale: "Uppgifterna kunde inte uppdateras",
     statuses: { ready_for_pickup: "Kan hämtas", out_for_delivery: "Under utdelning", in_transit: "Under transport", registered: "Anmält av avsändaren", unknown: "Inga spårningsuppgifter ännu", returned: "Returnerat till avsändaren", delivered: "Levererat" },
     views: { calendar: "Kalender", list: "Lista", both: "Kalender och lista" },
+    profileFormat: "Enligt Home Assistant-profilen",
   },
   en: {
     title: "Mail delivery days", next: "Next delivery day", today: "Today", tomorrow: "Tomorrow", inDays: (n) => `In ${n} days`,
     unknown: "No known delivery days", unavailable: "Data unavailable", missing: "Add the Postin jakopäivät integration first, or choose a sensor.", delivery: "mail is delivered", noDelivery: "no delivery",
-    form: { entity: "Delivery day sensor", title: "Title", view: "View", max_days: "Maximum number of days in the list", parcels: "Show parcels", show_delivered: "Show delivered parcels" },
+    form: { entity: "Delivery day sensor", title: "Title", view: "View", max_days: "Maximum number of days in the list", date_format: "Date format", parcels: "Show parcels", show_delivered: "Show delivered parcels" },
     helper: { entity: "Leave empty to find the sensor automatically. Choose one if you have several postal codes.", parcels: "Turn on parcel tracking first in the options of the integration." },
     add: "Add a parcel", code: "Tracking code", contents: "What is in it (optional)", save: "Track", cancel: "Cancel", remove: "Stop tracking", confirmRemove: "Stop?",
     addFailed: "Could not add the parcel. Check the tracking code.", removeFailed: "Could not remove the parcel.", open: "Open in Posti tracking",
     pickupBy: "Pick up by", tooMany: "You already track the maximum number of parcels.", stale: "Could not update the data",
     statuses: { ready_for_pickup: "Ready for pickup", out_for_delivery: "Out for delivery", in_transit: "In transit", registered: "Announced by the sender", unknown: "No tracking data yet", returned: "Returned to the sender", delivered: "Delivered" },
     views: { calendar: "Calendar", list: "List", both: "Calendar and list" },
+    profileFormat: "From the Home Assistant profile",
   },
 };
 
@@ -74,8 +79,15 @@ function todayAtHome(hass) {
   return parseDay(`${value("year")}-${value("month")}-${value("day")}`);
 }
 
-// Date in the format chosen in the user's Home Assistant profile, like the frontend does.
+function formatFixed(day, format) {
+  const [year, month, date] = new Date(day).toISOString().slice(0, 10).split("-");
+  const values = { YYYY: year, MM: month, M: +month, DD: date, D: +date };
+  return format.replace(/YYYY|MM?|DD?/g, (token) => values[token]);
+}
+
+// Date in the format chosen in the card, or else in the user's Home Assistant profile, like the frontend does.
 function formatDate(day, locale, withYear = true) {
+  if (locale?.card_date_format) return formatFixed(day, locale.card_date_format);
   const format = locale?.date_format || "language";
   const lang = format === "system" ? undefined : locale?.language || "fi";
   const options = { month: "numeric", day: "numeric", timeZone: "UTC" };
@@ -129,6 +141,8 @@ class PostinJakopaivatCard extends HTMLElement {
   setConfig(config) {
     const view = config?.view ?? "calendar";
     if (!VIEWS.includes(view)) throw new Error(`view must be one of: ${VIEWS.join(", ")}`);
+    const format = config?.date_format ?? "profile";
+    if (format !== "profile" && !DATE_FORMATS.includes(format)) throw new Error(`date_format must be one of: profile, ${DATE_FORMATS.join(", ")}`);
     this._config = { ...config, view };
     this._form ??= { open: false, code: "", contents: "", busy: false, error: "" };
     this._lastKey = undefined;
@@ -147,6 +161,10 @@ class PostinJakopaivatCard extends HTMLElement {
         { name: "title", selector: { text: {} } },
         { name: "view", default: "calendar", selector: { select: { mode: "dropdown", options: VIEWS.map((value) => ({ value, label: t.views[value] })) } } },
         { name: "max_days", selector: { number: { min: 1, max: 14, mode: "box" } } },
+        { name: "date_format", default: "profile", selector: { select: { mode: "dropdown", options: [
+          { value: "profile", label: t.profileFormat },
+          ...DATE_FORMATS.map((value) => ({ value, label: `${formatFixed(Date.UTC(2027, 0, 4), value)} (${value})` })),
+        ] } } },
         { name: "parcels", default: true, selector: { boolean: {} } },
         { name: "show_delivered", default: true, selector: { boolean: {} } },
       ],
@@ -348,6 +366,8 @@ class PostinJakopaivatCard extends HTMLElement {
   set hass(hass) {
     this._hass = hass;
     if (!this._config) return;
+    const format = this._config.date_format;
+    if (format && format !== "profile") hass = { ...hass, locale: { ...hass.locale, card_date_format: format } };
     const t = textsFor(hass);
     const id = this._entityId(hass);
     const state = id && hass.states[id];
