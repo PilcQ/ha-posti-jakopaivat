@@ -1,0 +1,20 @@
+{
+  "domain": "posti_jakopaivat",
+  "name": "Postin jakopäivät",
+  "after_dependencies": [
+    "frontend"
+  ],
+  "codeowners": [
+    "@PilcQ"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "http"
+  ],
+  "documentation": "https://github.com/PilcQ/ha-posti-jakopaivat",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/PilcQ/ha-posti-jakopaivat/issues",
+  "requirements": [],
+  "version": "1.0.0"
+}

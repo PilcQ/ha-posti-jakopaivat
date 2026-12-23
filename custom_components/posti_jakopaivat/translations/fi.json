@@ -1,0 +1,68 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "Tämä postinumero on jo lisätty.",
+      "reconfigure_successful": "Postinumero vaihdettiin."
+    },
+    "error": {
+      "cannot_connect": "Postin palveluun ei saatu yhteyttä. Yritä myöhemmin uudelleen.",
+      "invalid_postal_code": "Postinumerossa pitää olla viisi numeroa, esimerkiksi 00100.",
+      "no_delivery_days": "Posti ei ilmoita jakopäiviä tälle postinumerolle. Tarkista numero. Esimerkiksi Ahvenanmaan postinumeroille tietoja ei ole.",
+      "unknown": "Odottamaton virhe. Katso lokit."
+    },
+    "step": {
+      "reconfigure": {
+        "data": {
+          "postal_code": "Postinumero"
+        },
+        "data_description": {
+          "postal_code": "Uusi viisinumeroinen postinumero. Entiteettien tunnukset pysyvät samoina."
+        },
+        "title": "Vaihda postinumero"
+      },
+      "user": {
+        "data": {
+          "postal_code": "Postinumero"
+        },
+        "data_description": {
+          "postal_code": "Viisinumeroinen suomalainen postinumero, esimerkiksi 00100."
+        },
+        "description": "Integraatio hakee Postin ilmoittamat jakopäivät noin kahdeksi viikoksi eteenpäin.",
+        "title": "Postin jakopäivät"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "delivery_today": {
+        "name": "Posti jaetaan tänään"
+      },
+      "delivery_tomorrow": {
+        "name": "Posti jaetaan huomenna"
+      }
+    },
+    "calendar": {
+      "delivery_days": {
+        "name": "Jakopäivät"
+      }
+    },
+    "sensor": {
+      "days_until_delivery": {
+        "name": "Päiviä seuraavaan jakoon"
+      },
+      "next_delivery": {
+        "name": "Seuraava jakopäivä",
+        "state_attributes": {
+          "delivery_dates": {
+            "name": "Jakopäivät"
+          }
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "update_failed": {
+      "message": "Jakopäivien haku epäonnistui: {error}"
+    }
+  }
+}

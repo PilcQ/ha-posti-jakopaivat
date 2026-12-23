@@ -1,0 +1,76 @@
+blueprint:
+  name: "Postin jakopäivät: muistutus jakopäivästä"
+  description: >
+    Muistuttaa puhelimeen, kun posti jaetaan tänään tai huomenna. Sopii esimerkiksi
+    lähtevän postin tai postilaatikon edustan lumitöiden muistutukseksi.
+
+    Sends a reminder to your phone when mail is delivered today or tomorrow.
+  domain: automation
+  author: PilcQ
+  source_url: https://github.com/PilcQ/ha-posti-jakopaivat/blob/main/blueprints/automation/posti_jakopaivat/delivery_day_reminder.yaml
+  homeassistant:
+    min_version: "2024.10.0"
+  input:
+    delivery_sensor:
+      name: Seuraava jakopäivä / Next delivery day
+      description: Postin jakopäivät -integraation sensori.
+      selector:
+        entity:
+          filter:
+            - integration: posti_jakopaivat
+              domain: sensor
+              device_class: date
+    when:
+      name: Mistä päivästä muistutetaan / Which day
+      description: Valitse aamun muistutukseen tämä päivä ja illan muistutukseen huominen.
+      default: today
+      selector:
+        select:
+          options:
+            - label: Jakopäivänä / On the delivery day
+              value: today
+            - label: Edellisenä päivänä / The day before
+              value: tomorrow
+    notify_time:
+      name: Kellonaika / Time
+      description: Milloin muistutus lähetetään.
+      default: "07:30:00"
+      selector:
+        time: {}
+    notify_device:
+      name: Ilmoitettava laite / Device to notify
+      description: Laitteessa pitää olla Home Assistant -sovellus.
+      selector:
+        device:
+          filter:
+            - integration: mobile_app
+    notify_title:
+      name: Otsikko / Title
+      description: Ilmoituksen otsikko.
+      default: Posti
+      selector:
+        text: {}
+
+mode: single
+
+triggers:
+  - trigger: time
+    at: !input notify_time
+
+variables:
+  delivery_sensor: !input delivery_sensor
+  when: !input when
+  notify_title: !input notify_title
+
+conditions:
+  - condition: template
+    value_template: >
+      {{ (now().date() + timedelta(days=1 if when == 'tomorrow' else 0)).isoformat()
+         in (state_attr(delivery_sensor, 'delivery_dates') or []) }}
+
+actions:
+  - domain: mobile_app
+    type: notify
+    device_id: !input notify_device
+    title: "{{ notify_title }}"
+    message: "{{ 'Posti jaetaan huomenna.' if when == 'tomorrow' else 'Posti jaetaan tänään.' }}"

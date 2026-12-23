@@ -1,0 +1,68 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "This postal code has already been added.",
+      "reconfigure_successful": "The postal code was changed."
+    },
+    "error": {
+      "cannot_connect": "Could not connect to Posti. Try again later.",
+      "invalid_postal_code": "The postal code must have five digits, for example 00100.",
+      "no_delivery_days": "Posti gives no delivery days for this postal code. Check the number. Postal codes in Åland, for example, have no data.",
+      "unknown": "Unexpected error. Check the logs."
+    },
+    "step": {
+      "reconfigure": {
+        "data": {
+          "postal_code": "Postal code"
+        },
+        "data_description": {
+          "postal_code": "The new five-digit postal code. The entity IDs stay the same."
+        },
+        "title": "Change the postal code"
+      },
+      "user": {
+        "data": {
+          "postal_code": "Postal code"
+        },
+        "data_description": {
+          "postal_code": "A five-digit Finnish postal code, for example 00100."
+        },
+        "description": "The integration fetches the delivery days given by Posti for about two weeks ahead.",
+        "title": "Posti mail delivery days"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "delivery_today": {
+        "name": "Mail delivery today"
+      },
+      "delivery_tomorrow": {
+        "name": "Mail delivery tomorrow"
+      }
+    },
+    "calendar": {
+      "delivery_days": {
+        "name": "Delivery days"
+      }
+    },
+    "sensor": {
+      "days_until_delivery": {
+        "name": "Days until next delivery"
+      },
+      "next_delivery": {
+        "name": "Next delivery day",
+        "state_attributes": {
+          "delivery_dates": {
+            "name": "Delivery days"
+          }
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "update_failed": {
+      "message": "Fetching the delivery days failed: {error}"
+    }
+  }
+}
