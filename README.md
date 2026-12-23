@@ -24,7 +24,7 @@
 </p>
 
 > [!NOTE]
-> Tämä on epävirallinen harrasteprojekti. Posti ei ole tehnyt, hyväksynyt eikä tue integraatiota.
+> Tämä on epävirallinen harrasteprojekti. Posti ei ole tehnyt, hyväksynyt eikä tue integraatiota. Jakopäivien ja pakettien tiedot tulevat kuitenkin Postin tekemästä rajapinnasta. Kiitos siitä Postille!
 
 ## Mitä integraatio tekee
 
@@ -242,7 +242,7 @@ Virheilmoitukseen voi liittää diagnostiikan: valikko (⋮) → **Lataa diagnos
 
 ## In English
 
-Shows the mail delivery days that Posti gives for a Finnish postal code, about two weeks ahead: the next delivery day, days until it, delivery today and tomorrow, and a calendar. A dashboard card (`custom:postin-jakopaivat-card`) and a reminder blueprint are included. Optional parcel tracking by tracking code can be turned on in the options; parcels are then added from the button in the corner of the card. Add it under **Settings → Devices & services → Add integration → Postin jakopäivät** and enter the postal code. This is an unofficial project, not affiliated with Posti. It uses the undocumented addresses behind Posti's own delivery day and parcel searches, which may change without notice.
+Shows the mail delivery days that Posti gives for a Finnish postal code, about two weeks ahead: the next delivery day, days until it, delivery today and tomorrow, and a calendar. A dashboard card (`custom:postin-jakopaivat-card`) and a reminder blueprint are included. Optional parcel tracking by tracking code can be turned on in the options; parcels are then added from the button in the corner of the card. Add it under **Settings → Devices & services → Add integration → Postin jakopäivät** and enter the postal code. This is an unofficial project, not affiliated with Posti. The data comes from an interface made by Posti, so thank you, Posti! The integration uses the undocumented addresses behind Posti's own delivery day and parcel searches, which may change without notice.
 
 ## Kehitys
 
