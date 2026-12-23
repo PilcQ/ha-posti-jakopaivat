@@ -36,6 +36,7 @@
 - Lisää jakopäivät Home Assistantin kalenteriin
 - Sisältää oman kojelautakortin, joka asentuu integraation mukana
 - Sisältää automaatiopohjan jakopäivän muistutukselle
+- Seuraa halutessasi Postin paketteja seurantakoodilla
 
 ## Asennus
 
@@ -65,6 +66,33 @@
 
 Lisää integraatio uudelleen, jos haluat seurata useaa postinumeroa. Postinumeron voi vaihtaa myöhemmin valikosta (⋮) → **Määritä uudelleen**. Entiteettien tunnukset pysyvät silloin samoina.
 
+## Pakettien seuranta (valinnainen)
+
+<img src="docs/images/card-parcels.png" alt="Kortti, jonka yläosassa on kolme seurattavaa pakettia" width="400">
+
+Pakettien seuranta on oletuksena pois päältä.
+
+1. Avaa **Asetukset → Laitteet ja palvelut → Postin jakopäivät** ja valitse **Asetukset** (⚙️).
+2. Laita päälle **Seuraa paketteja**.
+3. Paina kortin oikeassa yläkulmassa olevaa pakettikuvaketta, kirjoita seurantakoodi ja paina **Seuraa**. Voit antaa paketille myös nimen.
+
+Paketteja voi olla enintään 20. Ne näkyvät kortin yläosassa, noudettavat ensimmäisenä. Paketin rivi avaa Postin seurantasivun. Rasti lopettaa seurannan, kun painat sitä kahdesti.
+
+Tilat päivittyvät puolen tunnin välein. Toimitettu tai palautettu paketti poistuu listalta itsestään viikon kuluttua. Jos otat seurannan käyttöön, ota se käyttöön vain yhdelle postinumerolle, koska paketit eivät riipu postinumerosta.
+
+Paketteja voi lisätä ja poistaa myös automaatiossa:
+
+```yaml
+action: posti_jakopaivat.track_parcel     # poisto: posti_jakopaivat.untrack_parcel
+target:
+  entity_id: sensor.posti_11710_paketit
+data:
+  tracking_code: JJFI00000000000000001
+  name: Kengät
+```
+
+Seurantakoodit tallennetaan Home Assistantiin, ja ne näkyvät kaikille, jotka näkevät kortin. Integraatio ei hae noutokoodeja eikä vastaanottajan tietoja.
+
 ## Entiteetit
 
 Tunnukset ovat esimerkkejä postinumerolla 11710. Ne riippuvat Home Assistantin kielestä.
@@ -76,8 +104,9 @@ Tunnukset ovat esimerkkejä postinumerolla 11710. Ne riippuvat Home Assistantin 
 | `binary_sensor.posti_11710_posti_jaetaan_tanaan` | `on` jakopäivänä |
 | `binary_sensor.posti_11710_posti_jaetaan_huomenna` | `on` jakopäivää edeltävänä päivänä |
 | `calendar.posti_11710_jakopaivat` | Koko päivän tapahtuma jokaisena jakopäivänä |
+| `sensor.posti_11710_paketit` | Matkalla ja noudettavana olevien pakettien määrä. Attribuutissa `parcels` ovat pakettien tiedot. Vain, jos pakettien seuranta on päällä. |
 
-Jos Postin palvelu ei vastaa, entiteetit käyttävät viimeksi haettuja päiviä niin kauan kuin niitä riittää. Sen jälkeen tila on `ei saatavilla`. Jos Posti ei ilmoita jakopäiviä, tila on `tuntematon`.
+Jos Postin palvelu ei vastaa, jakopäivien entiteetit käyttävät viimeksi haettuja päiviä niin kauan kuin niitä riittää. Sen jälkeen tila on `ei saatavilla`. Jos Posti ei ilmoita jakopäiviä, tila on `tuntematon`.
 
 ## Kojelautakortti
 
@@ -98,6 +127,8 @@ view: calendar
 | `entity` | löydetään itse | Seuraavan jakopäivän sensori. Valitse se, jos käytössä on useita postinumeroita. |
 | `title` | Postin jakopäivät | Otsikko. Tyhjä `""` piilottaa sen. |
 | `max_days` | kaikki | Montako päivää listassa näytetään enintään |
+| `parcels` | `true` | Näyttää paketit, jos pakettien seuranta on päällä integraation asetuksissa |
+| `show_delivered` | `true` | Näyttää myös toimitetut paketit |
 
 Kaikki asetukset löytyvät myös kortin muokkausnäkymästä. Kortti on suomeksi, ruotsiksi tai englanniksi. Päivämäärän muoto ja viikon ensimmäinen päivä tulevat Home Assistant -profiilistasi.
 
@@ -183,9 +214,9 @@ automation:
 
 ## Tietolähde
 
-Tiedot tulevat Postin [jakopäivähausta](https://posti.fi/deliverydays). Integraatio käyttää samaa osoitetta kuin Postin oma sivu. Osoite ei ole dokumentoitu avoin rajapinta, joten Posti voi muuttaa sitä tai sulkea sen ilman ennakkoilmoitusta. Tiedot kuuluvat Postille.
+Tiedot tulevat Postin [jakopäivähausta](https://posti.fi/deliverydays) ja [lähetysten seurannasta](https://www.posti.fi/seuranta). Integraatio käyttää samoja osoitteita kuin Postin omat sivut. Ne eivät ole dokumentoituja avoimia rajapintoja, joten Posti voi muuttaa niitä tai sulkea ne ilman ennakkoilmoitusta. Tiedot kuuluvat Postille.
 
-Tiedot haetaan kuuden tunnin välein. Postille lähetetään vain postinumero.
+Jakopäivät haetaan kuuden tunnin välein ja paketit puolen tunnin välein. Postille lähetetään vain postinumero ja seurattavien pakettien koodit.
 
 Joillakin alueilla Posti jakaa postimerkillä varustettuja kirjeitä myös muina päivinä. Postin rajapinta ei kerro näitä päiviä integraatiolle.
 
@@ -195,9 +226,10 @@ Joillakin alueilla Posti jakaa postimerkillä varustettuja kirjeitä myös muina
 |---|---|
 | "Posti ei ilmoita jakopäiviä tälle postinumerolle" | Tarkista numero [Postin haussa](https://posti.fi/deliverydays). Esimerkiksi Ahvenanmaan postinumeroille tietoja ei ole. |
 | "Postin palveluun ei saatu yhteyttä" | Yritä hetken päästä uudelleen. |
+| Paketilla lukee "Ei vielä seurantatietoja" | Posti ei löydä koodia. Tarkista koodi. Lähetystä ei ehkä ole vielä rekisteröity, tai se on lähetetty yli 2,5 kuukautta sitten. |
 | Kortti ei näy | Päivitä selain tyhjentäen välimuisti (Ctrl+F5) tai käynnistä mobiilisovellus uudelleen. |
 
-Virheilmoitukseen voi liittää diagnostiikan: valikko (⋮) → **Lataa diagnostiikka**. Postinumero ei ole siinä mukana.
+Virheilmoitukseen voi liittää diagnostiikan: valikko (⋮) → **Lataa diagnostiikka**. Postinumero ja seurantakoodit eivät ole siinä mukana.
 
 ## Poistaminen
 
@@ -208,7 +240,7 @@ Virheilmoitukseen voi liittää diagnostiikan: valikko (⋮) → **Lataa diagnos
 
 ## In English
 
-Shows the mail delivery days that Posti gives for a Finnish postal code, about two weeks ahead: the next delivery day, days until it, delivery today and tomorrow, and a calendar. A dashboard card (`custom:postin-jakopaivat-card`) and a reminder blueprint are included. Add it under **Settings → Devices & services → Add integration → Postin jakopäivät** and enter the postal code. This is an unofficial project, not affiliated with Posti. It uses the undocumented address behind Posti's own delivery day search, which may change without notice.
+Shows the mail delivery days that Posti gives for a Finnish postal code, about two weeks ahead: the next delivery day, days until it, delivery today and tomorrow, and a calendar. A dashboard card (`custom:postin-jakopaivat-card`) and a reminder blueprint are included. Optional parcel tracking by tracking code can be turned on in the options; parcels are then added from the button in the corner of the card. Add it under **Settings → Devices & services → Add integration → Postin jakopäivät** and enter the postal code. This is an unofficial project, not affiliated with Posti. It uses the undocumented addresses behind Posti's own delivery day and parcel searches, which may change without notice.
 
 ## Kehitys
 

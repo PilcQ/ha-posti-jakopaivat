@@ -24,7 +24,7 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up the calendar."""
-    async_add_entities([PostiCalendar(entry.runtime_data)])
+    async_add_entities([PostiCalendar(entry.runtime_data.delivery)])
 
 
 class PostiCalendar(PostiEntity, CalendarEntity):

@@ -57,12 +57,66 @@
             "name": "Jakopäivät"
           }
         }
+      },
+      "parcels": {
+        "name": "Paketit"
       }
     }
   },
   "exceptions": {
     "update_failed": {
       "message": "Jakopäivien haku epäonnistui: {error}"
+    },
+    "invalid_tracking_code": {
+      "message": "Seurantakoodi ei kelpaa. Tarkista koodi."
+    },
+    "parcel_not_tracked": {
+      "message": "Tätä pakettia ei seurata."
+    },
+    "parcel_update_failed": {
+      "message": "Pakettien haku epäonnistui: {error}"
+    },
+    "too_many_parcels": {
+      "message": "Seurattavia paketteja voi olla enintään {max}."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Asetukset",
+        "data": {
+          "track_parcels": "Seuraa paketteja"
+        },
+        "data_description": {
+          "track_parcels": "Lisää sensorin, johon voit lisätä pakettien seurantakoodeja kortista tai toiminnolla. Koodit lähetetään Postin hakuun puolen tunnin välein."
+        }
+      }
+    }
+  },
+  "services": {
+    "track_parcel": {
+      "name": "Seuraa pakettia",
+      "description": "Lisää paketin seurattaviin.",
+      "fields": {
+        "tracking_code": {
+          "name": "Seurantakoodi",
+          "description": "Postin lähetystunnus."
+        },
+        "name": {
+          "name": "Nimi",
+          "description": "Oma nimi paketille, esimerkiksi sen sisältö."
+        }
+      }
+    },
+    "untrack_parcel": {
+      "name": "Lopeta paketin seuranta",
+      "description": "Poistaa paketin seurattavista.",
+      "fields": {
+        "tracking_code": {
+          "name": "Seurantakoodi",
+          "description": "Postin lähetystunnus."
+        }
+      }
     }
   }
 }

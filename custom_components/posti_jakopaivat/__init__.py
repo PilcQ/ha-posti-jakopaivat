@@ -9,15 +9,16 @@ from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import config_validation as cv, entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
 from .api import PostiApi
-from .const import CARD_FILE, CARD_URL, DOMAIN
-from .coordinator import PostiConfigEntry, PostiCoordinator
+from .const import ATTR_PARCELS, CARD_FILE, CARD_URL, CONF_TRACK_PARCELS, DOMAIN
+from .coordinator import PostiConfigEntry, PostiCoordinator, PostiData
+from .parcels import ParcelApi, ParcelCoordinator, parcel_store
 
 PLATFORMS: list[Platform] = [Platform.BINARY_SENSOR, Platform.CALENDAR, Platform.SENSOR]
 
@@ -39,9 +40,23 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 async def async_setup_entry(hass: HomeAssistant, entry: PostiConfigEntry) -> bool:
     """Set up a postal code from a config entry."""
-    coordinator = PostiCoordinator(hass, entry, PostiApi(async_get_clientsession(hass)))
+    session = async_get_clientsession(hass)
+    coordinator = PostiCoordinator(hass, entry, PostiApi(session))
     await coordinator.async_config_entry_first_refresh()
-    entry.runtime_data = coordinator
+    entry.runtime_data = PostiData(coordinator)
+
+    if entry.options.get(CONF_TRACK_PARCELS):
+        parcels = ParcelCoordinator(hass, entry, ParcelApi(session))
+        await parcels.async_load()
+        # A failure here must not stop the delivery days.
+        await parcels.async_refresh()
+        entry.runtime_data.parcels = parcels
+    else:
+        registry = er.async_get(hass)
+        if entity_id := registry.async_get_entity_id(
+            Platform.SENSOR, DOMAIN, f"{entry.entry_id}_{ATTR_PARCELS}"
+        ):
+            registry.async_remove(entity_id)
 
     @callback
     def _midnight(now: datetime) -> None:
@@ -51,8 +66,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: PostiConfigEntry) -> boo
     entry.async_on_unload(
         async_track_time_change(hass, _midnight, hour=0, minute=0, second=1)
     )
+    entry.async_on_unload(entry.add_update_listener(_async_update_listener))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
+
+
+async def _async_update_listener(hass: HomeAssistant, entry: PostiConfigEntry) -> None:
+    """Reload when the postal code or the options change."""
+    await hass.config_entries.async_reload(entry.entry_id)
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: PostiConfigEntry) -> None:
+    """Delete the saved parcels with the entry."""
+    await parcel_store(hass, entry.entry_id).async_remove()
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: PostiConfigEntry) -> bool:

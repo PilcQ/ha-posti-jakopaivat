@@ -6,13 +6,19 @@ import logging
 import re
 from typing import Any
 
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlow,
+)
+from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from homeassistant.helpers.selector import TextSelector
+from homeassistant.helpers.selector import BooleanSelector, TextSelector
 import voluptuous as vol
 
 from .api import PostiApi, PostiError
-from .const import CONF_POSTAL_CODE, DOMAIN
+from .const import CONF_POSTAL_CODE, CONF_TRACK_PARCELS, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -72,12 +78,14 @@ class PostiConfigFlow(ConfigFlow, domain=DOMAIN):
                 self._abort_if_unique_id_configured()
             errors = await self._async_validate(postal_code)
             if not errors:
-                return self.async_update_reload_and_abort(
+                # The update listener reloads the entry.
+                self.hass.config_entries.async_update_entry(
                     entry,
                     unique_id=postal_code,
                     title=f"Posti {postal_code}",
                     data={CONF_POSTAL_CODE: postal_code},
                 )
+                return self.async_abort(reason="reconfigure_successful")
         return self.async_show_form(
             step_id="reconfigure",
             data_schema=self.add_suggested_values_to_schema(
@@ -85,3 +93,25 @@ class PostiConfigFlow(ConfigFlow, domain=DOMAIN):
             ),
             errors=errors,
         )
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
+        """Return the options flow."""
+        return PostiOptionsFlow()
+
+
+class PostiOptionsFlow(OptionsFlow):
+    """Turn parcel tracking on or off."""
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Manage the options."""
+        if user_input is not None:
+            return self.async_create_entry(data=user_input)
+        current = self.config_entry.options.get(CONF_TRACK_PARCELS, False)
+        schema = vol.Schema(
+            {vol.Required(CONF_TRACK_PARCELS, default=current): BooleanSelector()}
+        )
+        return self.async_show_form(step_id="init", data_schema=schema)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import date
 import logging
 
@@ -12,10 +13,19 @@ from homeassistant.util import dt as dt_util
 
 from .api import PostiApi, PostiError
 from .const import CONF_POSTAL_CODE, DOMAIN, UPDATE_INTERVAL
+from .parcels import ParcelCoordinator
 
 _LOGGER = logging.getLogger(__name__)
 
-type PostiConfigEntry = ConfigEntry[PostiCoordinator]
+type PostiConfigEntry = ConfigEntry[PostiData]
+
+
+@dataclass(slots=True)
+class PostiData:
+    """Runtime data of a config entry."""
+
+    delivery: PostiCoordinator
+    parcels: ParcelCoordinator | None = None
 
 
 class PostiCoordinator(DataUpdateCoordinator[list[date]]):

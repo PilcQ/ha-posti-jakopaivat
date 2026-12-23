@@ -25,7 +25,7 @@ async def async_setup_entry(
 ) -> None:
     """Set up the binary sensors."""
     async_add_entities(
-        PostiBinarySensor(entry.runtime_data, key, offset)
+        PostiBinarySensor(entry.runtime_data.delivery, key, offset)
         for key, offset in BINARY_SENSORS
     )
 

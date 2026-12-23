@@ -57,12 +57,66 @@
             "name": "Delivery days"
           }
         }
+      },
+      "parcels": {
+        "name": "Parcels"
       }
     }
   },
   "exceptions": {
     "update_failed": {
       "message": "Fetching the delivery days failed: {error}"
+    },
+    "invalid_tracking_code": {
+      "message": "The tracking code is not valid. Check the code."
+    },
+    "parcel_not_tracked": {
+      "message": "This parcel is not tracked."
+    },
+    "parcel_update_failed": {
+      "message": "Fetching the parcels failed: {error}"
+    },
+    "too_many_parcels": {
+      "message": "You can track at most {max} parcels."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options",
+        "data": {
+          "track_parcels": "Track parcels"
+        },
+        "data_description": {
+          "track_parcels": "Adds a sensor to which you can add tracking codes from the card or with an action. The codes are sent to Posti's search every half an hour."
+        }
+      }
+    }
+  },
+  "services": {
+    "track_parcel": {
+      "name": "Track a parcel",
+      "description": "Adds a parcel to the tracked ones.",
+      "fields": {
+        "tracking_code": {
+          "name": "Tracking code",
+          "description": "The code of the Posti shipment."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Your own name for the parcel, for example what is in it."
+        }
+      }
+    },
+    "untrack_parcel": {
+      "name": "Stop tracking a parcel",
+      "description": "Removes a parcel from the tracked ones.",
+      "fields": {
+        "tracking_code": {
+          "name": "Tracking code",
+          "description": "The code of the Posti shipment."
+        }
+      }
     }
   }
 }

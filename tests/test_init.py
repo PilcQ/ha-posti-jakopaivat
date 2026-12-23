@@ -57,7 +57,7 @@ async def test_midnight_without_request(
     hass: HomeAssistant, setup_integration, mock_api, freezer
 ) -> None:
     """Test that the day changes at Finnish midnight from the known dates."""
-    setup_integration.runtime_data._unschedule_refresh()  # only midnight is tested
+    setup_integration.runtime_data.delivery._unschedule_refresh()  # only midnight is tested
     calls = mock_api.call_count
     # 00:00:01 in Helsinki is 22:00:01 UTC the day before.
     freezer.move_to("2026-12-23 22:00:01+00:00")
@@ -74,7 +74,7 @@ async def test_outage_keeps_known_dates_until_they_end(
     aioclient_mock.clear_requests()
     aioclient_mock.get(API_URL, status=503)
     await _go(hass, freezer, "2026-12-27 10:00:00+00:00")
-    assert setup_integration.runtime_data.last_update_success is False
+    assert setup_integration.runtime_data.delivery.last_update_success is False
     assert _states(hass) == ["2026-12-28", "1", "off", "on", "off"]
     await _go(hass, freezer, "2027-01-06 10:00:00+00:00")
     assert _states(hass) == ["unavailable"] * 5

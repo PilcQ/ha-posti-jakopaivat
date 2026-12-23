@@ -2,11 +2,23 @@
 
 from __future__ import annotations
 
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import ATTRIBUTION, CONF_POSTAL_CODE, DOMAIN
 from .coordinator import PostiCoordinator
+
+
+def device_info(entry: ConfigEntry) -> DeviceInfo:
+    """Return the device of a postal code."""
+    return DeviceInfo(
+        identifiers={(DOMAIN, entry.entry_id)},
+        entry_type=DeviceEntryType.SERVICE,
+        manufacturer="Posti",
+        name=f"Posti {entry.data[CONF_POSTAL_CODE]}",
+        configuration_url="https://posti.fi/deliverydays",
+    )
 
 
 class PostiEntity(CoordinatorEntity[PostiCoordinator]):
@@ -23,13 +35,7 @@ class PostiEntity(CoordinatorEntity[PostiCoordinator]):
         # keeps the entities.
         self._attr_unique_id = f"{entry.entry_id}_{key}"
         self._attr_translation_key = key
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, entry.entry_id)},
-            entry_type=DeviceEntryType.SERVICE,
-            manufacturer="Posti",
-            name=f"Posti {entry.data[CONF_POSTAL_CODE]}",
-            configuration_url="https://posti.fi/deliverydays",
-        )
+        self._attr_device_info = device_info(entry)
 
     @property
     def available(self) -> bool:

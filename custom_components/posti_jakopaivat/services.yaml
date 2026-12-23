@@ -1,0 +1,28 @@
+track_parcel:
+  target:
+    entity:
+      integration: posti_jakopaivat
+      domain: sensor
+  fields:
+    tracking_code:
+      required: true
+      example: JJFI00000000000000001
+      selector:
+        text:
+    name:
+      required: false
+      example: Kengät
+      selector:
+        text:
+
+untrack_parcel:
+  target:
+    entity:
+      integration: posti_jakopaivat
+      domain: sensor
+  fields:
+    tracking_code:
+      required: true
+      example: JJFI00000000000000001
+      selector:
+        text:
