@@ -22,7 +22,7 @@ const TEXTS = {
   fi: {
     title: "Postin jakopäivät", next: "Seuraava jakopäivä", today: "Tänään", tomorrow: "Huomenna", inDays: (n) => `${n} päivän päästä`,
     unknown: "Jakopäiviä ei ole tiedossa", unavailable: "Tietoja ei saatavilla", missing: "Lisää ensin Postin jakopäivät -integraatio tai valitse sensori.", delivery: "posti jaetaan", noDelivery: "ei jakoa",
-    form: { entity: "Jakopäiväsensori", title: "Otsikko", view: "Näkymä", max_days: "Listan päivien enimmäismäärä", date_format: "Päivämäärän muoto", parcels: "Näytä paketit", show_delivered: "Näytä toimitetut paketit" },
+    form: { entity: "Jakopäiväsensori", title: "Otsikko", view: "Näkymä", max_days: "Listan päivien enimmäismäärä", date_format: "Päivämäärän muoto", show_weekday: "Näytä viikonpäivä", parcels: "Näytä paketit", show_delivered: "Näytä toimitetut paketit" },
     helper: { entity: "Tyhjänä kortti löytää sensorin itse. Valitse sensori, jos käytössä on useita postinumeroita.", parcels: "Ota pakettien seuranta ensin käyttöön integraation asetuksista." },
     add: "Lisää paketti", code: "Seurantakoodi", contents: "Mitä paketissa on (valinnainen)", save: "Seuraa", cancel: "Peruuta", remove: "Lopeta seuranta", confirmRemove: "Lopeta?",
     addFailed: "Lisääminen ei onnistunut. Tarkista seurantakoodi.", removeFailed: "Poistaminen ei onnistunut.", open: "Avaa Postin seurannassa",
@@ -34,7 +34,7 @@ const TEXTS = {
   sv: {
     title: "Postens utdelningsdagar", next: "Nästa utdelningsdag", today: "I dag", tomorrow: "I morgon", inDays: (n) => `Om ${n} dagar`,
     unknown: "Inga kända utdelningsdagar", unavailable: "Data är inte tillgängliga", missing: "Lägg först till integrationen Postin jakopäivät eller välj en sensor.", delivery: "post delas ut", noDelivery: "ingen utdelning",
-    form: { entity: "Sensor för utdelningsdagar", title: "Rubrik", view: "Vy", max_days: "Högsta antal dagar i listan", date_format: "Datumformat", parcels: "Visa paket", show_delivered: "Visa levererade paket" },
+    form: { entity: "Sensor för utdelningsdagar", title: "Rubrik", view: "Vy", max_days: "Högsta antal dagar i listan", date_format: "Datumformat", show_weekday: "Visa veckodag", parcels: "Visa paket", show_delivered: "Visa levererade paket" },
     helper: { entity: "Lämna tomt för att hitta sensorn automatiskt. Välj en sensor om du har flera postnummer.", parcels: "Aktivera först paketspårning i integrationens inställningar." },
     add: "Lägg till paket", code: "Spårningskod", contents: "Vad paketet innehåller (valfritt)", save: "Följ", cancel: "Avbryt", remove: "Sluta följa", confirmRemove: "Sluta?",
     addFailed: "Det gick inte att lägga till. Kontrollera spårningskoden.", removeFailed: "Det gick inte att ta bort.", open: "Öppna i Postis spårning",
@@ -46,7 +46,7 @@ const TEXTS = {
   en: {
     title: "Mail delivery days", next: "Next delivery day", today: "Today", tomorrow: "Tomorrow", inDays: (n) => `In ${n} days`,
     unknown: "No known delivery days", unavailable: "Data unavailable", missing: "Add the Postin jakopäivät integration first, or choose a sensor.", delivery: "mail is delivered", noDelivery: "no delivery",
-    form: { entity: "Delivery day sensor", title: "Title", view: "View", max_days: "Maximum number of days in the list", date_format: "Date format", parcels: "Show parcels", show_delivered: "Show delivered parcels" },
+    form: { entity: "Delivery day sensor", title: "Title", view: "View", max_days: "Maximum number of days in the list", date_format: "Date format", show_weekday: "Show the weekday", parcels: "Show parcels", show_delivered: "Show delivered parcels" },
     helper: { entity: "Leave empty to find the sensor automatically. Choose one if you have several postal codes.", parcels: "Turn on parcel tracking first in the options of the integration." },
     add: "Add a parcel", code: "Tracking code", contents: "What is in it (optional)", save: "Track", cancel: "Cancel", remove: "Stop tracking", confirmRemove: "Stop?",
     addFailed: "Could not add the parcel. Check the tracking code.", removeFailed: "Could not remove the parcel.", open: "Open in Posti tracking",
@@ -165,6 +165,7 @@ class PostinJakopaivatCard extends HTMLElement {
           { value: "profile", label: t.profileFormat },
           ...DATE_FORMATS.map((value) => ({ value, label: `${formatFixed(Date.UTC(2027, 0, 4), value)} (${value})` })),
         ] } } },
+        { name: "show_weekday", default: true, selector: { boolean: {} } },
         { name: "parcels", default: true, selector: { boolean: {} } },
         { name: "show_delivered", default: true, selector: { boolean: {} } },
       ],
@@ -202,8 +203,11 @@ class PostinJakopaivatCard extends HTMLElement {
   _hero(dates, today, hass, t) {
     const day = dates[0];
     const days = Math.round((day - today) / DAY_MS);
-    const main = days < 2 ? this._relative(day, today, t) : weekday(day, hass.locale, "long");
-    const detail = days < 2 ? `${weekday(day, hass.locale, "long")} ${formatDate(day, hass.locale)}` : `${formatDate(day, hass.locale)} · ${this._relative(day, today, t)}`;
+    const date = formatDate(day, hass.locale);
+    const relative = this._relative(day, today, t);
+    const name = this._config.show_weekday === false ? "" : weekday(day, hass.locale, "long");
+    const main = days < 2 ? relative : name || date;
+    const detail = days < 2 ? `${name} ${date}`.trim() : name ? `${date} · ${relative}` : relative;
     return `<div class="hero" role="button" tabindex="0">
       <div class="badge${days === 0 ? " now" : ""}"><ha-icon icon="${days === 0 ? "mdi:mailbox-up" : "mdi:mailbox"}"></ha-icon></div>
       <div><div class="label">${escapeHtml(t.next)}</div><div class="main">${escapeHtml(main)}</div><div class="label">${escapeHtml(detail)}</div></div>
@@ -232,7 +236,8 @@ class PostinJakopaivatCard extends HTMLElement {
     const max = Number(this._config.max_days) || dates.length;
     return `<div class="list">${dates.slice(0, max).map((day) => {
       const soon = day - today <= DAY_MS;
-      return `<div class="item${soon ? " soon" : ""}"><span>${escapeHtml(formatDate(day, hass.locale))} - ${escapeHtml(weekday(day, hass.locale, "long"))}</span><span class="label">${escapeHtml(this._relative(day, today, t))}</span></div>`;
+      const name = this._config.show_weekday === false ? "" : ` - ${weekday(day, hass.locale, "long")}`;
+      return `<div class="item${soon ? " soon" : ""}"><span>${escapeHtml(formatDate(day, hass.locale) + name)}</span><span class="label">${escapeHtml(this._relative(day, today, t))}</span></div>`;
     }).join("")}</div>`;
   }
 
