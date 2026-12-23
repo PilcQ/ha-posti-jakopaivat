@@ -26,6 +26,8 @@
 > [!NOTE]
 > Tämä on epävirallinen harrasteprojekti. Posti ei ole tehnyt, hyväksynyt eikä tue integraatiota. Jakopäivien ja pakettien tiedot tulevat kuitenkin Postin tekemästä rajapinnasta. Kiitos siitä Postille!
 
+> 🌐 **Esittely kuvien kanssa:** [mitä integraatio tekee ja miten saat sen käyttöön](https://www.kulppalabs.fi/home-assistant/postin-jakopaivat/) (Kulppa Labs)
+
 ## Mitä integraatio tekee
 
 <p align="center"><img src="docs/images/card-calendar.png" alt="Postin jakopäivät -kortti kalenterinäkymässä" width="400"></p>
@@ -252,6 +254,8 @@ pytest
 ```
 
 ## Tuki
+
+Lisää integraatioita ja puhelinsovelluksia: [Kulppa Labs](https://www.kulppalabs.fi/home-assistant/).
 
 Jos löydät virheen tai sinulla on idea, avaa [issue](https://github.com/PilcQ/ha-posti-jakopaivat/issues). Jos integraatio on sinulle hyödyllinen, voit tarjota kahvit:
 
