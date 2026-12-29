@@ -14,6 +14,7 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
+from homeassistant.util.json import json_loads
 
 from .const import (
     API_TIMEOUT,
@@ -75,8 +76,9 @@ def normalize_code(value: str) -> str:
 class ParcelApi:
     """Small async client for the public parcel search."""
 
-    def __init__(self, session: aiohttp.ClientSession) -> None:
+    def __init__(self, hass: HomeAssistant, session: aiohttp.ClientSession) -> None:
         """Initialize the client."""
+        self._hass = hass
         self._session = session
 
     async def _post(
@@ -88,7 +90,13 @@ class ParcelApi:
                 response = await self._session.post(url, json=json, headers=headers)
                 if response.status >= 400:
                     raise ParcelError(f"HTTP {response.status}")
-                data = await response.json(content_type=None)
+                raw = await response.read()
+            # Parsed outside the event loop.
+            data = (
+                await self._hass.async_add_executor_job(json_loads, raw)
+                if raw.strip()
+                else None
+            )
         except TimeoutError as err:
             raise ParcelError("Timeout") from err
         except (aiohttp.ClientError, ValueError) as err:

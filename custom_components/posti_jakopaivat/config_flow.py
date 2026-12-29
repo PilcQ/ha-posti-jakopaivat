@@ -35,7 +35,7 @@ class PostiConfigFlow(ConfigFlow, domain=DOMAIN):
         """Return form errors, or an empty dict when the postal code works."""
         if not POSTAL_CODE.fullmatch(postal_code):
             return {CONF_POSTAL_CODE: "invalid_postal_code"}
-        api = PostiApi(async_get_clientsession(self.hass))
+        api = PostiApi(self.hass, async_get_clientsession(self.hass))
         try:
             dates = await api.async_get_delivery_dates(postal_code)
         except PostiError:

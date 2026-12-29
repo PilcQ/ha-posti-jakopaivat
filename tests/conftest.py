@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+import importlib
 import json
 from pathlib import Path
 from typing import Any
@@ -63,3 +65,33 @@ async def setup_integration(
     assert await hass.config_entries.async_setup(config_entry.entry_id)
     await hass.async_block_till_done()
     return config_entry
+
+
+# Every parser, where it is used. Add new ones here.
+PARSERS = (
+    "custom_components.posti_jakopaivat.api.json_loads",
+    "custom_components.posti_jakopaivat.parcels.json_loads",
+)
+
+
+@pytest.fixture(autouse=True)
+def no_parsing_in_event_loop(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Fail when a parser runs in the event loop."""
+    for target in PARSERS:
+        monkeypatch.setattr(target, _off_loop(target, _resolve(target)))
+
+
+def _resolve(target: str) -> Any:
+    module, name = target.rsplit(".", 1)
+    return getattr(importlib.import_module(module), name)
+
+
+def _off_loop(target: str, func: Any) -> Any:
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
+        try:
+            asyncio.get_running_loop()
+        except RuntimeError:
+            return func(*args, **kwargs)
+        raise AssertionError(f"{target} ran in the event loop")
+
+    return wrapper
