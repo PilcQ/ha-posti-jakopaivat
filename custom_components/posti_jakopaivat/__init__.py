@@ -41,12 +41,12 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 async def async_setup_entry(hass: HomeAssistant, entry: PostiConfigEntry) -> bool:
     """Set up a postal code from a config entry."""
     session = async_get_clientsession(hass)
-    coordinator = PostiCoordinator(hass, entry, PostiApi(session))
+    coordinator = PostiCoordinator(hass, entry, PostiApi(hass, session))
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = PostiData(coordinator)
 
     if entry.options.get(CONF_TRACK_PARCELS):
-        parcels = ParcelCoordinator(hass, entry, ParcelApi(session))
+        parcels = ParcelCoordinator(hass, entry, ParcelApi(hass, session))
         await parcels.async_load()
         # A failure here must not stop the delivery days.
         await parcels.async_refresh()

@@ -7,6 +7,8 @@ from datetime import date
 from typing import Any
 
 import aiohttp
+from homeassistant.core import HomeAssistant
+from homeassistant.util.json import json_loads
 
 from .const import API_TIMEOUT, API_URL
 
@@ -18,8 +20,9 @@ class PostiError(Exception):
 class PostiApi:
     """Small async client for the delivery day search."""
 
-    def __init__(self, session: aiohttp.ClientSession) -> None:
+    def __init__(self, hass: HomeAssistant, session: aiohttp.ClientSession) -> None:
         """Initialize the client."""
+        self._hass = hass
         self._session = session
 
     async def async_get_delivery_dates(self, postal_code: str) -> list[date]:
@@ -31,7 +34,13 @@ class PostiApi:
                 if response.status >= 400:
                     raise PostiError(f"HTTP {response.status}")
                 # An empty result comes without a content type.
-                data = await response.json(content_type=None)
+                raw = await response.read()
+            # Parsed outside the event loop.
+            data = (
+                await self._hass.async_add_executor_job(json_loads, raw)
+                if raw.strip()
+                else None
+            )
         except TimeoutError as err:
             raise PostiError("Timeout") from err
         except (aiohttp.ClientError, ValueError) as err:
