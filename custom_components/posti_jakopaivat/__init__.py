@@ -17,7 +17,12 @@ from homeassistant.loader import async_get_integration
 
 from .api import PostiApi
 from .const import ATTR_PARCELS, CARD_FILE, CARD_URL, CONF_TRACK_PARCELS, DOMAIN
-from .coordinator import PostiConfigEntry, PostiCoordinator, PostiData
+from .coordinator import (
+    PostiConfigEntry,
+    PostiCoordinator,
+    PostiData,
+    delivery_store,
+)
 from .parcels import ParcelApi, ParcelCoordinator, parcel_store
 
 PLATFORMS: list[Platform] = [Platform.BINARY_SENSOR, Platform.CALENDAR, Platform.SENSOR]
@@ -42,7 +47,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: PostiConfigEntry) -> boo
     """Set up a postal code from a config entry."""
     session = async_get_clientsession(hass)
     coordinator = PostiCoordinator(hass, entry, PostiApi(hass, session))
-    await coordinator.async_config_entry_first_refresh()
+    # With saved dates the start does not wait for Posti, or need it at all.
+    has_saved_dates = await coordinator.async_load()
+    if not has_saved_dates:
+        await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = PostiData(coordinator)
 
     if entry.options.get(CONF_TRACK_PARCELS):
@@ -66,6 +74,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: PostiConfigEntry) -> boo
     )
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    if has_saved_dates:
+        entry.async_create_background_task(
+            hass, coordinator.async_refresh(), f"{DOMAIN} first refresh"
+        )
     if parcels := entry.runtime_data.parcels:
         # In the background: the saved parcels show at once, and a slow or failing
         # search holds up neither the start nor the delivery days.
@@ -81,7 +93,8 @@ async def _async_update_listener(hass: HomeAssistant, entry: PostiConfigEntry) -
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: PostiConfigEntry) -> None:
-    """Delete the saved parcels with the entry."""
+    """Delete the saved dates and parcels with the entry."""
+    await delivery_store(hass, entry.entry_id).async_remove()
     await parcel_store(hass, entry.entry_id).async_remove()
 
 
