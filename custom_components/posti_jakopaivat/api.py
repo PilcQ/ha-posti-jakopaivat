@@ -29,8 +29,11 @@ class PostiApi:
         """Return the coming delivery dates, or an empty list if there are none."""
         # Error texts must not contain the postal code: they end up in the logs.
         try:
-            async with asyncio.timeout(API_TIMEOUT):
-                response = await self._session.get(API_URL, params={"q": postal_code})
+            # Leaving the block frees the connection, also after an error.
+            async with (
+                asyncio.timeout(API_TIMEOUT),
+                self._session.get(API_URL, params={"q": postal_code}) as response,
+            ):
                 if response.status >= 400:
                     raise PostiError(f"HTTP {response.status}")
                 # An empty result comes without a content type.
