@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/PilcQ/ha-posti-jakopaivat/actions/workflows/validate.yml"><img src="https://img.shields.io/github/actions/workflow/status/PilcQ/ha-posti-jakopaivat/validate.yml?branch=main&label=Validate&logo=github" alt="Validate"></a>
   <a href="https://github.com/PilcQ/ha-posti-jakopaivat/actions/workflows/tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/PilcQ/ha-posti-jakopaivat/tests.yml?branch=main&label=Tests&logo=pytest" alt="Tests"></a>
-  <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=PilcQ&repository=ha-posti-jakopaivat&category=integration"><img src="https://img.shields.io/badge/Marketplace-Default-41BDF5.svg?logo=home-assistant" alt="Marketplace"></a>
+  <a href="https://my.home-assistant.io/redirect/marketplace_repository/?owner=PilcQ&repository=ha-posti-jakopaivat&category=integration"><img src="https://img.shields.io/badge/Marketplace-Default-41BDF5.svg?logo=home-assistant" alt="Marketplace"></a>
   <a href="https://github.com/PilcQ/ha-posti-jakopaivat/releases"><img src="https://img.shields.io/github/v/release/PilcQ/ha-posti-jakopaivat?include_prereleases&label=release" alt="Release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/PilcQ/ha-posti-jakopaivat" alt="License"></a>
   <a href="https://www.home-assistant.io/"><img src="https://img.shields.io/badge/Home%20Assistant-2025.2%2B-41BDF5?logo=home-assistant" alt="Home Assistant"></a>
@@ -44,11 +44,13 @@
 
 ### Marketplace (suositeltu)
 
-[![Avaa Home Assistantissa](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=PilcQ&repository=ha-posti-jakopaivat&category=integration)
+[![Avaa Home Assistantissa](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=PilcQ&repository=ha-posti-jakopaivat&category=integration)
 
 1. Avaa **Asetukset → Marketplace**.
 2. Hae nimellä **Postin jakopäivät**. Integraatio on oletusluettelossa, joten omaa repositoriota ei tarvitse lisätä.
 3. Asenna **Postin jakopäivät** ja käynnistä Home Assistant uudelleen.
+
+**Jos haku ei löydä integraatiota**, lisää se omana repona: **Asetukset → Marketplace → ⋮ → Omat repositoriot** (*Custom repositories*), osoite `https://github.com/PilcQ/ha-posti-jakopaivat` ja tyyppi Integraatio. Asenna se sitten samalla tavalla.
 
 ### Käsin
 
