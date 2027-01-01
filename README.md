@@ -222,7 +222,7 @@ automation:
 
 Tiedot tulevat Postin [jakopäivähausta](https://posti.fi/deliverydays) ja [lähetysten seurannasta](https://www.posti.fi/seuranta). Integraatio käyttää samoja osoitteita kuin Postin omat sivut. Ne eivät ole dokumentoituja avoimia rajapintoja, joten Posti voi muuttaa niitä tai sulkea ne ilman ennakkoilmoitusta. Tiedot kuuluvat Postille.
 
-Jakopäivät haetaan kuuden tunnin välein ja paketit puolen tunnin välein. Postille lähetetään vain postinumero ja seurattavien pakettien koodit.
+Jakopäivät haetaan kuuden tunnin välein ja paketit puolen tunnin välein. Viimeksi haetut jakopäivät tallennetaan Home Assistantiin, joten ne näkyvät heti käynnistyksen jälkeen ja myös silloin, kun Posti ei vastaa. Postille lähetetään vain postinumero ja seurattavien pakettien koodit.
 
 Joillakin alueilla Posti jakaa postimerkillä varustettuja kirjeitä myös muina päivinä. Postin rajapinta ei kerro näitä päiviä integraatiolle.
 

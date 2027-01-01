@@ -20,7 +20,7 @@ from custom_components.posti_jakopaivat.diagnostics import (
     async_get_config_entry_diagnostics,
 )
 
-from .conftest import POSTAL_CODE
+from .conftest import POSTAL_CODE, RESPONSE
 
 NEXT = "sensor.posti_11710_next_delivery_day"
 DAYS = "sensor.posti_11710_days_until_next_delivery"
@@ -188,3 +188,71 @@ def test_translations_have_same_keys() -> None:
         for lang in ("fi", "en")
     )
     assert keys(fi) == keys(en)
+
+
+def _save(hass_storage, entry, postal_code: str, dates) -> str:
+    key = f"{DOMAIN}.{entry.entry_id}.delivery"
+    hass_storage[key] = {
+        "version": 1,
+        "key": key,
+        "data": {"postal_code": postal_code, "dates": dates},
+    }
+    return key
+
+
+async def test_start_without_network_uses_saved_dates(
+    hass: HomeAssistant, config_entry, hass_storage, aioclient_mock, freezer
+) -> None:
+    """Test that saved dates show at once and are replaced when Posti answers."""
+    key = _save(hass_storage, config_entry, POSTAL_CODE, ["2026-12-22", "2026-12-24"])
+    asked = []
+
+    async def no_answer(method, url, data):
+        asked.append(hass.states.get(NEXT).state)
+        raise TimeoutError
+
+    aioclient_mock.get(API_URL, side_effect=no_answer)
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert asked == ["2026-12-24"]  # shown before the request
+    assert config_entry.state is ConfigEntryState.LOADED
+    assert _states(hass) == ["2026-12-24", "1", "off", "on", "off"]
+
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(API_URL, json=RESPONSE)
+    await _go(hass, freezer, "2026-12-23 17:00:00+00:00")
+    assert hass.states.get(NEXT).state == "2026-12-23"
+    assert hass_storage[key]["data"]["dates"][0] == "2026-12-23"
+
+
+@pytest.mark.parametrize(
+    ("postal_code", "dates"),
+    [
+        ("00100", ["2026-12-24"]),
+        (POSTAL_CODE, ["2026-12-22"]),
+        (POSTAL_CODE, []),
+        (POSTAL_CODE, ["24.12.2026"]),
+        (POSTAL_CODE, None),
+    ],
+)
+async def test_useless_saved_dates_are_not_shown(
+    hass: HomeAssistant, config_entry, hass_storage, aioclient_mock, postal_code, dates
+) -> None:
+    """Test another postal code, past days, no days and a damaged file."""
+    _save(hass_storage, config_entry, postal_code, dates)
+    aioclient_mock.get(API_URL, status=500)
+    config_entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(config_entry.entry_id)
+    assert config_entry.state is ConfigEntryState.SETUP_RETRY
+
+
+async def test_saved_dates_are_removed_with_the_entry(
+    hass: HomeAssistant, setup_integration, hass_storage
+) -> None:
+    """Test that the postal code does not stay on the disk."""
+    key = f"{DOMAIN}.{setup_integration.entry_id}.delivery"
+    assert hass_storage[key]["data"]["postal_code"] == POSTAL_CODE
+    await hass.config_entries.async_remove(setup_integration.entry_id)
+    await hass.async_block_till_done()
+    assert key not in hass_storage
