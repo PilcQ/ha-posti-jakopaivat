@@ -64,8 +64,16 @@ query ($code: String!, $locale: String) {
 """.strip()
 
 
+# Answers that concern every parcel, not only the one that was asked for.
+SERVICE_DOWN = frozenset({401, 403, 429, 502, 503, 504})
+
+
 class ParcelError(Exception):
     """A parcel could not be looked up."""
+
+
+class ParcelServiceError(ParcelError):
+    """The parcel search itself does not answer or refuses."""
 
 
 def normalize_code(value: str) -> str:
@@ -86,8 +94,13 @@ class ParcelApi:
     ) -> dict[str, Any]:
         # Error texts must not contain tracking codes: they end up in the logs.
         try:
-            async with asyncio.timeout(API_TIMEOUT):
-                response = await self._session.post(url, json=json, headers=headers)
+            # Leaving the block frees the connection, also after an error.
+            async with (
+                asyncio.timeout(API_TIMEOUT),
+                self._session.post(url, json=json, headers=headers) as response,
+            ):
+                if response.status in SERVICE_DOWN:
+                    raise ParcelServiceError(f"HTTP {response.status}")
                 if response.status >= 400:
                     raise ParcelError(f"HTTP {response.status}")
                 raw = await response.read()
@@ -98,8 +111,10 @@ class ParcelApi:
                 else None
             )
         except TimeoutError as err:
-            raise ParcelError("Timeout") from err
-        except (aiohttp.ClientError, ValueError) as err:
+            raise ParcelServiceError("Timeout") from err
+        except aiohttp.ClientError as err:
+            raise ParcelServiceError(type(err).__name__) from err
+        except ValueError as err:
             raise ParcelError(type(err).__name__) from err
         if not isinstance(data, dict):
             raise ParcelError("Unexpected response")
@@ -215,7 +230,10 @@ class ParcelCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
             parcel["name"] = name.strip() or None
         await self._store.async_save(self.data)
         self.async_update_listeners()
-        await self.async_request_refresh()
+        # Posti may answer slowly: the action and the card do not wait for it.
+        self.config_entry.async_create_background_task(
+            self.hass, self.async_request_refresh(), f"{DOMAIN} track parcel"
+        )
 
     async def async_untrack(self, code: str) -> None:
         """Stop tracking a parcel."""
@@ -240,7 +258,16 @@ class ParcelCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
             try:
                 headers = await self.api.async_login()
                 for code in codes:
-                    state = await self.api.async_get_parcel(headers, code, self.locale)
+                    try:
+                        state = await self.api.async_get_parcel(
+                            headers, code, self.locale
+                        )
+                    except ParcelServiceError:
+                        raise
+                    except ParcelError as err:
+                        # One bad answer does not stop the other parcels.
+                        error = err
+                        continue
                     # The parcel may have been removed during the request. One that
                     # Posti does not know, or knows no more, keeps its last state.
                     if state and code in self.data:
@@ -249,7 +276,9 @@ class ParcelCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
                 error = err
         await self._store.async_save(self.data)
         if error:
-            # The parcels keep their last known state.
+            # The parcels keep their last known state. The coordinator is silent
+            # about repeated failures, so show here what the others got.
+            self.async_update_listeners()
             raise UpdateFailed(
                 translation_domain=DOMAIN,
                 translation_key="parcel_update_failed",

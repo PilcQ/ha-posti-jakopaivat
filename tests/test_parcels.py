@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import timedelta
 import json
+from threading import Timer
 from typing import Any
 
 from homeassistant.core import HomeAssistant
@@ -105,7 +107,7 @@ async def _call(hass: HomeAssistant, service: str, **data: Any) -> None:
     await hass.services.async_call(
         DOMAIN, service, {"entity_id": PARCELS, **data}, blocking=True
     )
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
 
 
 async def _poll(hass: HomeAssistant, freezer, delta: timedelta) -> None:
@@ -255,3 +257,95 @@ async def test_turning_off_and_removal(
     await hass.config_entries.async_remove(tracking.entry_id)
     await hass.async_block_till_done()
     assert key not in hass_storage
+
+
+@pytest.fixture
+async def silent_search(mock_api, posti):
+    """Make the parcel search wait until the test lets it answer.
+
+    The clock is frozen, so asyncio timeouts never end here. A real timer opens the
+    gate instead, and a test that had to wait for it finds the gate open.
+    """
+    gate = asyncio.Event()
+    timer = Timer(3, asyncio.get_running_loop().call_soon_threadsafe, (gate.set,))
+    timer.start()
+
+    async def wait(method, url, data):
+        await gate.wait()
+        return AiohttpClientMockResponse(method, url, json=TOKENS)
+
+    mock_api._mocks = [m for m in mock_api._mocks if str(m.url) != PARCEL_TOKEN_URL]
+    mock_api.post(PARCEL_TOKEN_URL, side_effect=wait)
+    yield gate
+    timer.cancel()
+    timer.join()
+
+
+async def test_silent_search_does_not_hold_up_start(
+    hass: HomeAssistant, config_entry, hass_storage, silent_search
+) -> None:
+    """Test that the entry starts while the parcel search gives no answer."""
+    key = f"{DOMAIN}.{config_entry.entry_id}.parcels"
+    hass_storage[key] = {
+        "version": 1,
+        "key": key,
+        "data": {CODE: {"status": "registered", "name": "Kengät"}},
+    }
+    config_entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(
+        config_entry, options={CONF_TRACK_PARCELS: True}
+    )
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    assert not silent_search.is_set()
+    assert hass.states.get("sensor.posti_11710_next_delivery_day").state == "2026-12-23"
+    assert _parcels(hass)[0]["status"] == "registered"
+
+    silent_search.set()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert _parcels(hass)[0]["status"] == "in_transit"
+
+
+async def test_silent_search_does_not_hold_up_action(
+    hass: HomeAssistant, silent_search, tracking
+) -> None:
+    """Test that adding a parcel returns at once, and that unloading ends the wait."""
+    await hass.services.async_call(
+        DOMAIN,
+        "track_parcel",
+        {"entity_id": PARCELS, "tracking_code": CODE},
+        blocking=True,
+    )
+    assert _parcels(hass)[0]["status"] == "unknown"
+    assert await hass.config_entries.async_unload(tracking.entry_id)
+    assert not silent_search.is_set()
+
+
+async def test_one_bad_parcel_does_not_stop_the_others(
+    hass: HomeAssistant, tracking, posti
+) -> None:
+    """Test that an answer that cannot be read affects only its own parcel."""
+    await _call(hass, "track_parcel", tracking_code="ABCDE1")
+    await _call(hass, "track_parcel", tracking_code=CODE)
+    posti.hits["ABCDE1"] = {"events": ["not an event"]}
+    coordinator = tracking.runtime_data.parcels
+    await coordinator.async_refresh()
+    assert coordinator.last_update_success is False
+    assert [p["status"] for p in _parcels(hass)] == ["unknown", "in_transit"]
+
+    # The others also show their changes while the fault goes on.
+    posti.hits[CODE] = _hit("DELIVERED", ("2026-12-23T09:00:00.000Z", "Toimitettu"))
+    await coordinator.async_refresh()
+    assert [p["status"] for p in _parcels(hass)] == ["unknown", "delivered"]
+
+
+@pytest.mark.parametrize("status", [429, 503])
+async def test_service_down_ends_the_round(
+    hass: HomeAssistant, tracking, posti, status: int
+) -> None:
+    """Test that the other parcels are not asked for when the service is down."""
+    await _call(hass, "track_parcel", tracking_code="ABCDE1")
+    await _call(hass, "track_parcel", tracking_code=CODE)
+    posti.status = status
+    posti.requests.clear()
+    await tracking.runtime_data.parcels.async_refresh()
+    assert len(posti.requests) == 1

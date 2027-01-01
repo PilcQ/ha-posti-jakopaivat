@@ -48,8 +48,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: PostiConfigEntry) -> boo
     if entry.options.get(CONF_TRACK_PARCELS):
         parcels = ParcelCoordinator(hass, entry, ParcelApi(hass, session))
         await parcels.async_load()
-        # A failure here must not stop the delivery days.
-        await parcels.async_refresh()
         entry.runtime_data.parcels = parcels
     else:
         registry = er.async_get(hass)
@@ -68,6 +66,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: PostiConfigEntry) -> boo
     )
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    if parcels := entry.runtime_data.parcels:
+        # In the background: the saved parcels show at once, and a slow or failing
+        # search holds up neither the start nor the delivery days.
+        entry.async_create_background_task(
+            hass, parcels.async_refresh(), f"{DOMAIN} first parcel refresh"
+        )
     return True
 
 
